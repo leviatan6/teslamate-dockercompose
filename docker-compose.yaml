@@ -1,0 +1,55 @@
+services:
+  teslamate:
+    image: teslamate/teslamate:latest
+    container_name: TeslaMate
+    restart: on-failure:5
+    environment:
+      - ENCRYPTION_KEY="(Generate your own Random 64 length ENCRYPTION_KEY.)"
+      - DATABASE_USER=teslamate
+      - DATABASE_PASS=david
+      - DATABASE_NAME=teslamate
+      - DATABASE_HOST=database
+      - MQTT_HOST=mosquitto
+    ports:
+      - 20002:4000
+    cap_drop:
+      - all
+
+  database:
+    image: postgres:17
+    container_name: TeslaMate-DB
+    restart: on-failure:5
+    environment:
+      - POSTGRES_USER=teslamate
+      - POSTGRES_PASSWORD=david
+      - POSTGRES_DB=teslamate
+    volumes:
+     # - /docker/teslamate/db:/var/lib/postgresql/data:rw
+      - /docker/teslamate/datagrafana:/var/lib/grafana:rw
+
+  grafana:
+    image: teslamate/grafana:latest
+    container_name: TeslaMate-GRAFANA
+    restart: always
+    environment:
+      - DATABASE_USER=teslamate
+      - DATABASE_PASS=david
+      - DATABASE_NAME=teslamate
+      - DATABASE_HOST=database
+    ports:
+      - 20003:3000
+    volumes:
+      #- /docker/teslamate/datagrafana:/var/lib/grafana
+      - /docker/teslamate/datagrafana:/var/lib/grafana
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: TeslaMate-MOSQUITTO
+    restart: on-failure:5
+    command: mosquitto -c /mosquitto-no-auth.conf
+    ports:
+       - 1883:1883
+    volumes:
+      - /docker/teslamate/mosqconf:/mosquitto/config:rw
+      - /docker/teslamate/mosqdata:/mosquitto/data:rw
+      - /docker/teslamate/mosqlogs:/mosquitto/log:rw
